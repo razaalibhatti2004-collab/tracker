@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Campus Bus Tracker</title>
+<meta name="claude:search" content="A clickable phone prototype of a campus bus tracker for an HCI assignment. Pick a stop, see the next bus, follow it on a simple map and set an arrival alert, in English or Urdu with example times.">
+<style>
+:root{--bg:#eef0f5;--card:#fff;--ink:#1b1d2a;--mute:#4d5066;--pri:#2d2a73;--onpri:#fff;--gold:#f2b705;--line:#c9ccda;--bad:#a4231d;--ok:#17663a}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,"Noto Nastaliq Urdu",sans-serif;color-scheme:light}
+main{max-width:390px;margin:auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{background:var(--card);border:2px solid var(--line);border-radius:24px;overflow:hidden;min-height:680px;display:flex;flex-direction:column}
+header{background:var(--pri);color:var(--onpri);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:20px;margin:0}
+.scr{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+h2{font-size:23px;margin:0}p{margin:0;color:var(--mute)}
+button{font:inherit;font-weight:600;min-height:52px;border-radius:12px;border:2px solid var(--pri);background:var(--card);color:var(--pri);padding:8px 14px;cursor:pointer;text-align:start}
+button.main{background:var(--pri);color:var(--onpri);text-align:center}
+button:active{transform:scale(.97);background:var(--gold);color:var(--ink)}
+button:focus-visible{outline:4px solid var(--gold)}
+header button{min-height:48px;background:var(--onpri);text-align:center}
+.big{border:3px solid var(--gold);border-radius:16px;padding:16px;text-align:center}
+.big b{font-size:52px;display:block;color:var(--pri)}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:10px 0}
+.msg{border-radius:12px;padding:12px;border:2px solid var(--ok);color:var(--ok);font-weight:600}
+.bad{border-color:var(--bad);color:var(--bad)}
+.map{position:relative;height:300px;border:2px solid var(--line);border-radius:16px}
+.road{position:absolute;left:44px;top:30px;bottom:30px;width:8px;background:var(--line)}
+.dot{position:absolute;left:30px;display:flex;gap:12px;align-items:center;font-weight:600}
+.dot i{width:36px;height:36px;border-radius:50%;background:var(--card);border:4px solid var(--pri);box-sizing:border-box}
+.dot.bus i{background:var(--gold)}
+.spin{width:48px;height:48px;margin:80px auto;border:6px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.demo{margin-top:12px;font-size:14px}.demo button{width:100%;text-align:center}
+[dir=rtl] .dot{left:auto;right:30px}[dir=rtl] .road{left:auto;right:44px}
+body.large{font-size:21px}
+</style>
+<main>
+<div id="app"><header><h1 id="title"></h1><button id="lang"></button></header><div class="scr" id="s" aria-live="polite"></div></div>
+<div class="demo"><p>Tester controls (not part of the app). All bus times are examples.</p><button id="net">Turn internet off</button></div>
+</main>
+<script>
+const T={en:{title:"Campus Bus",other:"اردو",q:"Where are you waiting?",hint:"Tap your bus stop.",stops:["Main Gate","Library","Hostel"],next:"Next bus",after:"After 9:00",min:"min",at:"Arrives at",see:"See where the bus is",tell:"Tell me before it comes",change:"Change stop",later:"Later buses",map:"Where is the bus?",bus:"Bus is here",you:"You are here",back:"Back",when:"When should we remind you?",m:["2 minutes before","5 minutes before"],done:"Reminder is on",donep:"We will tell you before the bus reaches",cancel:"Turn reminder off",off:"Reminder turned off",home:"Done",net:"No internet",netp:"We cannot get new bus times. The last time we checked, the bus was due at 8:15.",retry:"Try again",still:"Still no internet. Turn on mobile data or Wi-Fi, then try again.",none:"No more buses today",nonep:"The first bus tomorrow is at 7:30.",big:"Bigger text",wait:"Please wait"},
+ur:{title:"کیمپس بس",other:"English",q:"آپ کہاں انتظار کر رہے ہیں؟",hint:"اپنا بس اسٹاپ دبائیں۔",stops:["مین گیٹ","لائبریری","ہاسٹل"],next:"اگلی بس",after:"9:00 کے بعد",min:"منٹ",at:"پہنچنے کا وقت",see:"دیکھیں بس کہاں ہے",tell:"بس آنے سے پہلے بتائیں",change:"اسٹاپ بدلیں",later:"بعد کی بسیں",map:"بس کہاں ہے؟",bus:"بس یہاں ہے",you:"آپ یہاں ہیں",back:"واپس",when:"کتنی دیر پہلے یاد دلائیں؟",m:["2 منٹ پہلے","5 منٹ پہلے"],done:"یاد دہانی لگ گئی",donep:"بس پہنچنے سے پہلے ہم بتائیں گے:",cancel:"یاد دہانی بند کریں",off:"یاد دہانی بند ہو گئی",home:"ٹھیک ہے",net:"انٹرنیٹ نہیں ہے",netp:"نیا وقت نہیں مل رہا۔ آخری معلومات کے مطابق بس 8:15 پر آنی تھی۔",retry:"دوبارہ کوشش کریں",still:"انٹرنیٹ اب بھی بند ہے۔ موبائل ڈیٹا یا وائی فائی آن کریں۔",none:"آج مزید کوئی بس نہیں",nonep:"کل پہلی بس 7:30 پر ہے۔",big:"بڑے حروف",wait:"انتظار کریں"}};
+let L="en",view="stops",stop=1,mins=5,online=true,msg="";
+const $=i=>document.getElementById(i);
+const b=(txt,act,cls="")=>`<button class="${cls}" data-a="${act}">${txt}</button>`;
+function draw(){const t=T[L];document.documentElement.dir=L=="ur"?"rtl":"ltr";$("title").textContent=t.title;$("lang").textContent=t.other;
+const back=a=>b(t.back,a);let h="";
+if(view=="stops")h=`<h2>${t.q}</h2><p>${t.hint}</p>`+t.stops.map((s,i)=>b(s,"stop"+i)).join("")+b(t.big,"big");
+if(view=="loading")h=`<div class="spin"></div><p style="text-align:center">${t.wait}…</p>`;
+if(view=="next")h=`<h2>${t.stops[stop]}</h2><div class="big">${t.next}<b>6 ${t.min}</b>${t.at} 8:15</div>`+b(t.see,"map","main")+b(t.tell,"alert")+b(t.later,"later")+b(t.change,"stops");
+if(view=="later")h=`<h2>${t.later}</h2>`+["8:35","9:00"].map(x=>`<div class="row"><span>${t.stops[stop]}</span><b>${x}</b></div>`).join("")+b(t.after,"none")+back("next");
+if(view=="map")h=`<h2>${t.map}</h2><div class="map"><div class="road"></div><div class="dot bus" style="top:40px"><i></i>${t.bus}</div><div class="dot" style="top:220px"><i></i>${t.you}: ${t.stops[stop]}</div></div><p>6 ${t.min} · 8:15</p>`+b(t.tell,"alert","main")+back("next");
+if(view=="alert")h=`<h2>${t.when}</h2>`+b(t.m[0],"m2")+b(t.m[1],"m5")+back("next");
+if(view=="done")h=`<div class="msg">✓ ${t.done}</div><p>${t.donep} ${t.stops[stop]} (${mins==2?t.m[0]:t.m[1]})</p>`+b(t.home,"next","main")+b(t.cancel,"cancel");
+if(view=="cancelled")h=`<div class="msg">✓ ${t.off}</div>`+b(t.home,"next","main");
+if(view=="offline")h=`<div class="msg bad">⚠ ${t.net}</div><p>${t.netp}</p>`+(msg?`<div class="msg bad">${t[msg]}</div>`:"")+b(t.retry,"retry","main")+b(t.change,"stops");
+if(view=="none")h=`<h2>${t.none}</h2><p>${t.nonep}</p>`+back("later");
+$("s").innerHTML=h}
+function go(v){view=v;msg="";draw()}
+function load(v){go("loading");setTimeout(()=>go(online?v:"offline"),600)}
+document.addEventListener("click",e=>{const el=e.target.closest("button");if(!el)return;
+if(el.id=="lang"){L=L=="en"?"ur":"en";return draw()}
+if(el.id=="net"){online=!online;el.textContent=online?"Turn internet off":"Turn internet on";return}
+const a=el.dataset.a;if(!a)return;
+if(a.startsWith("stop")&&a!="stops"){stop=+a[4];return load("next")}
+if(a=="big"){document.body.classList.toggle("large");return}
+if(a=="map")return load("map");
+if(a=="retry"){go("loading");return setTimeout(()=>{if(online)go("next");else{view="offline";msg="still";draw()}},600)}
+if(a=="m2"||a=="m5"){mins=+a[1];return load("done")}
+if(a=="cancel")return go("cancelled");
+go(a)});
+draw();
+</script>
+
+</body></html>
